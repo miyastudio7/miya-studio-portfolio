@@ -11439,9 +11439,12 @@
             ctx.fillRect(rx - featherW, featherStartY, cw - (rx - featherW) + 1, featherHSpan);
           }
         } else if (fallbackVideo && fallbackVideo.readyState >= 2) {
-          const targetSec = idx / Math.max(1, fps);
-          if (Math.abs(fallbackVideo.currentTime - targetSec) > 0.04 && !fallbackVideo.seeking) {
-            fallbackVideo.currentTime = targetSec;
+          const isPlayingLive = !fallbackVideo.paused && !fallbackVideo.ended;
+          if (!isPlayingLive) {
+            const targetSec = idx / Math.max(1, fps);
+            if (Math.abs(fallbackVideo.currentTime - targetSec) > 0.04 && !fallbackVideo.seeking) {
+              fallbackVideo.currentTime = targetSec;
+            }
           }
           const rawW = fallbackVideo.videoWidth || 1280;
           const rawH = fallbackVideo.videoHeight || 720;
@@ -11476,6 +11479,8 @@
         fallbackVideo = document.createElement('video');
         fallbackVideo.crossOrigin = 'anonymous';
         fallbackVideo.muted = true;
+        fallbackVideo.loop = true;
+        fallbackVideo.autoplay = true;
         fallbackVideo.playsInline = true;
         fallbackVideo.preload = 'auto';
         fallbackVideo.addEventListener('loadeddata', () => {
@@ -11485,6 +11490,7 @@
             maxFrame = totalFrames - 1;
             fps = totalFrames / fallbackVideo.duration;
           }
+          fallbackVideo.play().catch(() => {});
           revealFoxScene();
         }, { once: true });
         fallbackVideo.addEventListener('seeked', () => {
@@ -11541,6 +11547,11 @@
         if (!useVideoScene) return;
         const genId = loadGenerationId;
         sizeCanvas();
+
+        if (isPhone()) {
+          startFallbackVideo(genId, targetUrl);
+          return;
+        }
 
         if (typeof window.MP4Box !== 'function' && (!window.MP4Box || typeof window.MP4Box.createFile !== 'function')) {
           startFallbackVideo(genId, targetUrl);
@@ -12144,17 +12155,29 @@
           const sRect = stage.getBoundingClientRect();
           const sSpan = Math.max(1, stage.offsetHeight - vh);
           const P = clamp(-sRect.top / sSpan, 0, 1);
-          const targetFrame = P * maxFrame;
+          const idleAtTop = !reducedMotion && P < 0.06;
+
+          if (useFallbackVideo && fallbackVideo && fallbackVideo.readyState >= 2) {
+            if (idleAtTop) {
+              if (fallbackVideo.paused) fallbackVideo.play().catch(() => {});
+            } else {
+              if (!fallbackVideo.paused) fallbackVideo.pause();
+            }
+          }
+
+          const idleFrame = idleAtTop
+            ? (Math.sin(now * 0.0014) * 0.5 + 0.5) * Math.min(48, maxFrame)
+            : P * maxFrame;
 
           const k = lenis ? 0.35 : 0.22;
-          playhead += (targetFrame - playhead) * (1 - Math.pow(1 - k, dt / 16.7));
-          if (Math.abs(targetFrame - playhead) < 0.05) playhead = targetFrame;
+          playhead += (idleFrame - playhead) * (1 - Math.pow(1 - k, dt / 16.7));
+          if (Math.abs(idleFrame - playhead) < 0.05) playhead = idleFrame;
 
           const ptrEase = 1 - Math.exp(-8 * (dt / 1000));
           heroPtrX += (heroTargetPtrX - heroPtrX) * ptrEase;
           heroPtrY += (heroTargetPtrY - heroPtrY) * ptrEase;
 
-          if (sceneReady) drawFoxFrame(playhead, !reducedMotion && P < 0.14);
+          if (sceneReady) drawFoxFrame(playhead, !reducedMotion && (P < 0.14 || (useFallbackVideo && idleAtTop)));
         }
 
         const aboutPhotoCardEl = document.getElementById('about-photo-card');
