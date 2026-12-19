@@ -24,6 +24,9 @@ function stripNewlines(s: string): string {
   return s.replace(/[\r\n]+/g, ' ').trim();
 }
 
+const SUSPICIOUS_LINK_RE =
+  /(?:javascript:|data:|vbscript:|file:|https?:\/\/\d{1,3}(?:\.\d{1,3}){3}|\b(?:bit\.ly|tinyurl\.com|rb\.gy|is\.gd|cutt\.ly|shorturl\.at|t\.co|goo\.gl)\/\S+|\.(?:exe|msi|bat|cmd|ps1|vbs|scr|apk|dmg|iso|jar|sh)(?:\b|[?#]))/i;
+
 export default async function handler(req: VercelReq, res: VercelRes): Promise<void> {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -115,6 +118,8 @@ export default async function handler(req: VercelReq, res: VercelRes): Promise<v
     fieldErrors.brief = 'Project brief must be at least 20 characters.';
   } else if (brief.length > 2000) {
     fieldErrors.brief = 'Project brief must be 2000 characters or fewer.';
+  } else if (SUSPICIOUS_LINK_RE.test(brief) || SUSPICIOUS_LINK_RE.test(name)) {
+    fieldErrors.brief = 'Suspicious links, shortened URLs, or executable file references are not allowed.';
   }
 
   if (Object.keys(fieldErrors).length > 0) {

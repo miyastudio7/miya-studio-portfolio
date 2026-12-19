@@ -302,6 +302,8 @@ async function startServer(): Promise<void> {
       fieldErrors.brief = 'Project brief must be at least 20 characters.';
     } else if (brief.length > 2000) {
       fieldErrors.brief = 'Project brief must be 2000 characters or fewer.';
+    } else if (/(?:javascript:|data:|vbscript:|file:|https?:\/\/\d{1,3}(?:\.\d{1,3}){3}|\b(?:bit\.ly|tinyurl\.com|rb\.gy|is\.gd|cutt\.ly|shorturl\.at|t\.co|goo\.gl)\/\S+|\.(?:exe|msi|bat|cmd|ps1|vbs|scr|apk|dmg|iso|jar|sh)(?:\b|[?#]))/i.test(brief + ' ' + name)) {
+      fieldErrors.brief = 'Suspicious links, shortened URLs, or executable file references are not allowed.';
     }
 
     if (Object.keys(fieldErrors).length > 0) {
