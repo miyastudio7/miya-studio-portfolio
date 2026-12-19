@@ -13786,10 +13786,26 @@
         if (sessionStorage.getItem(STORAGE_KEY) === '1') return;
       } catch (e) {}
 
-      const showTimer = setTimeout(() => {
+      let shown = false;
+      function showToast() {
+        if (shown) return;
+        shown = true;
         toast.classList.add('is-visible');
         toast.setAttribute('aria-hidden', 'false');
-      }, 1500);
+      }
+
+      let showTimer = null;
+      if (window.innerWidth <= 820) {
+        const onScrollShow = () => {
+          if (window.scrollY > 260) {
+            showToast();
+            window.removeEventListener('scroll', onScrollShow);
+          }
+        };
+        window.addEventListener('scroll', onScrollShow, { passive: true });
+      } else {
+        showTimer = setTimeout(showToast, 2200);
+      }
 
       if (closeBtn) closeBtn.addEventListener('click', hideToast);
       if (waBtn) waBtn.addEventListener('click', hideToast);
