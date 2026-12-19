@@ -23,7 +23,6 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://images.higgs.ai; media-src 'self' blob: https://d8j0ntlcm91z4.cloudfront.net; connect-src 'self' https://formsubmit.co https://cdn.jsdelivr.net; base-uri 'self'; form-action 'self' https://formsubmit.co;" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0b'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' fill='%23f4f3f1'%3EM%3C/text%3E%3Ccircle cx='24.5' cy='8.5' r='2.5' fill='%23ff5a1f'/%3E%3C/svg%3E" />
-  <link rel="preload" as="image" href="/assets/avatar_hero_still.jpg" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Source+Serif+4:opsz,wght@8..60,900&display=swap" />
@@ -1301,9 +1300,8 @@
       pointer-events: none;
     }
 
-    body.video-bg.scene-on .hero-still {
-      opacity: 0;
-      transition: opacity 0.35s ease;
+    body.video-bg .hero-still {
+      display: none;
     }
 
     .hero-bg-word {
@@ -7236,7 +7234,7 @@
       <section class="hero" id="top">
         <div class="hero-frame">
           <div class="hero-bg-word" aria-hidden="true">MIYA STUDIO</div>
-          <img class="hero-still" id="hero-still" src="/assets/avatar_hero_still.jpg" fetchpriority="high" decoding="sync" alt="Miya Studio creator Amjad Miya wearing burnt-orange shield sunglasses, a silver Cuban link chain, and a cream varsity jacket" referrerpolicy="no-referrer" />
+          <img class="hero-still" id="hero-still" alt="Miya Studio creator Amjad Miya wearing burnt-orange shield sunglasses, a silver Cuban link chain, and a cream varsity jacket" referrerpolicy="no-referrer" />
 
           <div class="hero-fg" id="wordmark">
             <h1 class="hero-headline" aria-label="Miya Studio — WordPress, Engineered.">
@@ -9415,7 +9413,7 @@
 
       // Smooth Scroll (Lenis)
       let lenis = null;
-      if (!reducedMotion && !isPhone() && typeof window.Lenis === 'function') {
+      if (!reducedMotion && typeof window.Lenis === 'function') {
         lenis = new window.Lenis({
           lerp: 0.085,
           smoothWheel: true,
@@ -11439,12 +11437,9 @@
             ctx.fillRect(rx - featherW, featherStartY, cw - (rx - featherW) + 1, featherHSpan);
           }
         } else if (fallbackVideo && fallbackVideo.readyState >= 2) {
-          const isPlayingLive = !fallbackVideo.paused && !fallbackVideo.ended;
-          if (!isPlayingLive) {
-            const targetSec = idx / Math.max(1, fps);
-            if (Math.abs(fallbackVideo.currentTime - targetSec) > 0.04 && !fallbackVideo.seeking) {
-              fallbackVideo.currentTime = targetSec;
-            }
+          const targetSec = idx / Math.max(1, fps);
+          if (Math.abs(fallbackVideo.currentTime - targetSec) > 0.04 && !fallbackVideo.seeking) {
+            fallbackVideo.currentTime = targetSec;
           }
           const rawW = fallbackVideo.videoWidth || 1280;
           const rawH = fallbackVideo.videoHeight || 720;
@@ -11479,8 +11474,6 @@
         fallbackVideo = document.createElement('video');
         fallbackVideo.crossOrigin = 'anonymous';
         fallbackVideo.muted = true;
-        fallbackVideo.loop = true;
-        fallbackVideo.autoplay = true;
         fallbackVideo.playsInline = true;
         fallbackVideo.preload = 'auto';
         fallbackVideo.addEventListener('loadeddata', () => {
@@ -11490,7 +11483,6 @@
             maxFrame = totalFrames - 1;
             fps = totalFrames / fallbackVideo.duration;
           }
-          fallbackVideo.play().catch(() => {});
           revealFoxScene();
         }, { once: true });
         fallbackVideo.addEventListener('seeked', () => {
@@ -11547,11 +11539,6 @@
         if (!useVideoScene) return;
         const genId = loadGenerationId;
         sizeCanvas();
-
-        if (isPhone()) {
-          startFallbackVideo(genId, targetUrl);
-          return;
-        }
 
         if (typeof window.MP4Box !== 'function' && (!window.MP4Box || typeof window.MP4Box.createFile !== 'function')) {
           startFallbackVideo(genId, targetUrl);
@@ -11852,13 +11839,6 @@
       }
 
       async function fetchStudioConfig(applyToStage = true) {
-        const isLocalDev = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
-        if (!isLocalDev) {
-          if (applyToStage && useVideoScene && !activeMp4 && !fallbackVideo) {
-            initFoxVideoPipeline(CUSTOM_VIDEO_URL);
-          }
-          return null;
-        }
         try {
           const res = await fetch('/api/studio/config', { cache: 'no-store' });
           if (!res.ok) throw new Error('Failed to load studio config');
@@ -12162,7 +12142,6 @@
           const sRect = stage.getBoundingClientRect();
           const sSpan = Math.max(1, stage.offsetHeight - vh);
           const P = clamp(-sRect.top / sSpan, 0, 1);
-          const stageVisible = sRect.bottom > -40 && sRect.top < vh + 40;
           const targetFrame = P * maxFrame;
 
           const k = lenis ? 0.35 : 0.22;
@@ -12173,7 +12152,7 @@
           heroPtrX += (heroTargetPtrX - heroPtrX) * ptrEase;
           heroPtrY += (heroTargetPtrY - heroPtrY) * ptrEase;
 
-          if (sceneReady && stageVisible) drawFoxFrame(playhead, !reducedMotion && P < 0.14);
+          if (sceneReady) drawFoxFrame(playhead, !reducedMotion && P < 0.14);
         }
 
         const aboutPhotoCardEl = document.getElementById('about-photo-card');
@@ -12659,7 +12638,7 @@
             const rect = expSec.getBoundingClientRect();
             cw = Math.max(1, Math.round(rect.width));
             ch = Math.max(1, Math.round(rect.height));
-            dpr = isPhone() ? 1 : Math.min(2, window.devicePixelRatio || 1);
+            dpr = Math.min(2, window.devicePixelRatio || 1);
             expCanvas.width = Math.round(cw * dpr);
             expCanvas.height = Math.round(ch * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -13468,19 +13447,16 @@
 
       setTimeout(() => {
         if (!revealed) runOpeningTimeline();
-      }, 320);
+      }, 4000);
       setTimeout(() => {
         finishOpening();
-      }, 2800);
+      }, 6000);
 
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(runOpeningTimeline);
+      } else {
+        window.addEventListener('load', runOpeningTimeline);
       }
-      requestAnimationFrame(() => {
-        if (!revealed && (window.innerWidth <= 820 || !document.fonts)) {
-          runOpeningTimeline();
-        }
-      });
     })();
   </script>
   <!-- Awwwards-Tier 7 Unique Section-to-Section Scroll Choreography -->
@@ -13655,58 +13631,41 @@
           );
         }
 
-        const isMobileFast = window.innerWidth <= 820;
-
-        // 2. About -> Projects: 3D Cinema Louver Blinds (desktop) / smooth fade-in (mobile)
+        // 2. About -> Projects: 3D Cinema Louver Blinds
         if (projectsSec && slatsStage) {
-          if (isMobileFast) {
+          const p = enterProgress(projectsSec, 0.96, 0.24);
+          if (p >= 0.985 || p <= 0.01) {
             slatsStage.style.opacity = '0';
           } else {
-            const p = enterProgress(projectsSec, 0.96, 0.24);
-            if (p >= 0.985 || p <= 0.01) {
-              slatsStage.style.opacity = '0';
-            } else {
-              slatsStage.style.opacity = '1';
-              slats.forEach((s, k) => {
-                const lp = clamp((p - k * 0.065) / 0.52);
-                const rot = lp * 180;
-                s.style.transform = `rotateY(${rot.toFixed(1)}deg)`;
-                s.style.opacity = Math.sin(lp * Math.PI) > 0.04 ? '1' : '0';
-              });
-            }
+            slatsStage.style.opacity = '1';
+            slats.forEach((s, k) => {
+              const lp = clamp((p - k * 0.065) / 0.52);
+              const rot = lp * 180;
+              s.style.transform = `rotateY(${rot.toFixed(1)}deg)`;
+              s.style.opacity = Math.sin(lp * Math.PI) > 0.04 ? '1' : '0';
+            });
           }
         }
 
-        // 3. Projects -> Experience: Laser Split-Mask (desktop) / GPU translateY (mobile)
+        // 3. Projects -> Experience: Laser Split-Mask
         if (expSec) {
           const p = easeInOutCubic(enterProgress(expSec, 0.98, 0.32));
-          if (isMobileFast) {
-            expSec.style.clipPath = 'none';
-            expSec.style.transform = p >= 0.99 ? 'none' : `translate3d(0, ${((1 - p) * 24).toFixed(1)}px, 0)`;
-            expSec.style.opacity = (0.4 + p * 0.6).toFixed(3);
-            if (laserBeam) laserBeam.style.opacity = Math.sin(p * Math.PI) > 0.08 ? Math.sin(p * Math.PI).toFixed(2) : '0';
-          } else {
-            const insetX = (1 - p) * 28;
-            const rad = (1 - p) * 26;
-            expSec.style.clipPath = p >= 0.99 ? 'none' : `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${rad.toFixed(1)}px)`;
-            if (laserBeam) {
-              const glow = Math.sin(p * Math.PI);
-              laserBeam.style.opacity = glow > 0.04 ? glow.toFixed(2) : '0';
-              laserBeam.style.transform = `scaleX(${(0.2 + glow * 0.85).toFixed(2)})`;
-            }
+          const insetX = (1 - p) * 28;
+          const rad = (1 - p) * 26;
+          expSec.style.clipPath = p >= 0.99 ? 'none' : `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${rad.toFixed(1)}px)`;
+          if (laserBeam) {
+            const glow = Math.sin(p * Math.PI);
+            laserBeam.style.opacity = glow > 0.04 ? glow.toFixed(2) : '0';
+            laserBeam.style.transform = `scaleX(${(0.2 + glow * 0.85).toFixed(2)})`;
           }
         }
 
-        // 4. Experience -> Skills: Diagonal Glass Prism Beam (desktop) / GPU slide (mobile)
+        // 4. Experience -> Skills: Diagonal Glass Prism Beam
         if (skillsSec) {
           const p = easeOutCubic(enterProgress(skillsSec, 0.98, 0.26));
-          if (isMobileFast || p >= 0.99) {
+          if (p >= 0.99) {
             skillsSec.style.clipPath = 'none';
             if (prismBeam) prismBeam.style.opacity = '0';
-            if (isMobileFast) {
-              skillsSec.style.transform = p >= 0.99 ? 'none' : `translate3d(0, ${((1 - p) * 22).toFixed(1)}px, 0)`;
-              skillsSec.style.opacity = (0.45 + p * 0.55).toFixed(3);
-            }
           } else {
             const sweep = -14 + p * 132;
             skillsSec.style.clipPath = `polygon(0 0, ${(sweep + 10).toFixed(1)}% 0, ${(sweep - 14).toFixed(1)}% 100%, 0 100%)`;
@@ -13717,16 +13676,12 @@
           }
         }
 
-        // 5. Skills -> FAQ: Orbital Iris Aperture (desktop) / GPU lift (mobile)
+        // 5. Skills -> FAQ: Orbital Iris Aperture
         if (faqSec) {
           const p = easeOutCubic(enterProgress(faqSec, 0.98, 0.32));
-          if (isMobileFast || p >= 0.99) {
+          if (p >= 0.99) {
             faqSec.style.clipPath = 'none';
             if (irisSvg) irisSvg.style.opacity = '0';
-            if (isMobileFast) {
-              faqSec.style.transform = p >= 0.99 ? 'none' : `translate3d(0, ${((1 - p) * 20).toFixed(1)}px, 0)`;
-              faqSec.style.opacity = (0.45 + p * 0.55).toFixed(3);
-            }
           } else {
             const rad = 18 + p * 115;
             faqSec.style.clipPath = `circle(${rad.toFixed(1)}% at 50% 42%)`;
@@ -13739,19 +13694,19 @@
           }
         }
 
-        // 6. FAQ -> Contact: 3D Hinged Fold (desktop) / GPU lift (mobile)
+        // 6. FAQ -> Contact: 3D Hinged Fold
         if (contactSec) {
           const p = easeOutCubic(enterProgress(contactSec, 0.98, 0.30));
           if (contactReveal) {
-            const deg = isMobileFast ? 0 : (1 - p) * -32;
-            contactReveal.style.transform = p >= 0.99 ? 'none' : `rotateX(${deg.toFixed(1)}deg) translate3d(0, ${((1 - p) * 24).toFixed(1)}px, 0)`;
-            contactReveal.style.opacity = (0.4 + p * 0.6).toFixed(3);
+            const deg = (1 - p) * -32;
+            contactReveal.style.transform = p >= 0.99 ? 'none' : `rotateX(${deg.toFixed(1)}deg) translate3d(0, ${((1 - p) * 28).toFixed(1)}px, 0)`;
+            contactReveal.style.opacity = (0.35 + p * 0.65).toFixed(3);
           }
           if (contactCard) {
             const cp = easeOutCubic(clamp((p - 0.1) / 0.9, 0, 1));
-            const cdeg = isMobileFast ? 0 : (1 - cp) * -22;
-            contactCard.style.transform = cp >= 0.99 ? '' : `rotateX(${cdeg.toFixed(1)}deg) translate3d(0, ${((1 - cp) * 20).toFixed(1)}px, 0)`;
-            contactCard.style.opacity = (0.4 + cp * 0.6).toFixed(3);
+            const cdeg = (1 - cp) * -22;
+            contactCard.style.transform = cp >= 0.99 ? '' : `rotateX(${cdeg.toFixed(1)}deg) translate3d(0, ${((1 - cp) * 24).toFixed(1)}px, 0)`;
+            contactCard.style.opacity = (0.35 + cp * 0.65).toFixed(3);
           }
         }
 
@@ -13826,26 +13781,10 @@
         if (sessionStorage.getItem(STORAGE_KEY) === '1') return;
       } catch (e) {}
 
-      let shown = false;
-      function showToast() {
-        if (shown) return;
-        shown = true;
+      const showTimer = setTimeout(() => {
         toast.classList.add('is-visible');
         toast.setAttribute('aria-hidden', 'false');
-      }
-
-      let showTimer = null;
-      if (window.innerWidth <= 820) {
-        const onScrollShow = () => {
-          if (window.scrollY > 260) {
-            showToast();
-            window.removeEventListener('scroll', onScrollShow);
-          }
-        };
-        window.addEventListener('scroll', onScrollShow, { passive: true });
-      } else {
-        showTimer = setTimeout(showToast, 2200);
-      }
+      }, 1500);
 
       if (closeBtn) closeBtn.addEventListener('click', hideToast);
       if (waBtn) waBtn.addEventListener('click', hideToast);
