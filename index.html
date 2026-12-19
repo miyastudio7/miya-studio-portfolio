@@ -9415,7 +9415,7 @@
 
       // Smooth Scroll (Lenis)
       let lenis = null;
-      if (!reducedMotion && typeof window.Lenis === 'function') {
+      if (!reducedMotion && !isPhone() && typeof window.Lenis === 'function') {
         lenis = new window.Lenis({
           lerp: 0.085,
           smoothWheel: true,
@@ -11852,6 +11852,13 @@
       }
 
       async function fetchStudioConfig(applyToStage = true) {
+        const isLocalDev = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+        if (!isLocalDev) {
+          if (applyToStage && useVideoScene && !activeMp4 && !fallbackVideo) {
+            initFoxVideoPipeline(CUSTOM_VIDEO_URL);
+          }
+          return null;
+        }
         try {
           const res = await fetch('/api/studio/config', { cache: 'no-store' });
           if (!res.ok) throw new Error('Failed to load studio config');
@@ -12157,8 +12164,9 @@
           const P = clamp(-sRect.top / sSpan, 0, 1);
           const idleAtTop = !reducedMotion && P < 0.06;
 
+          const stageVisible = sRect.bottom > -40 && sRect.top < vh + 40;
           if (useFallbackVideo && fallbackVideo && fallbackVideo.readyState >= 2) {
-            if (idleAtTop) {
+            if (idleAtTop && stageVisible) {
               if (fallbackVideo.paused) fallbackVideo.play().catch(() => {});
             } else {
               if (!fallbackVideo.paused) fallbackVideo.pause();
@@ -12177,7 +12185,7 @@
           heroPtrX += (heroTargetPtrX - heroPtrX) * ptrEase;
           heroPtrY += (heroTargetPtrY - heroPtrY) * ptrEase;
 
-          if (sceneReady) drawFoxFrame(playhead, !reducedMotion && (P < 0.14 || (useFallbackVideo && idleAtTop)));
+          if (sceneReady && stageVisible) drawFoxFrame(playhead, !reducedMotion && (P < 0.14 || (useFallbackVideo && idleAtTop)));
         }
 
         const aboutPhotoCardEl = document.getElementById('about-photo-card');
@@ -12663,7 +12671,7 @@
             const rect = expSec.getBoundingClientRect();
             cw = Math.max(1, Math.round(rect.width));
             ch = Math.max(1, Math.round(rect.height));
-            dpr = Math.min(2, window.devicePixelRatio || 1);
+            dpr = isPhone() ? 1 : Math.min(2, window.devicePixelRatio || 1);
             expCanvas.width = Math.round(cw * dpr);
             expCanvas.height = Math.round(ch * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -13659,41 +13667,58 @@
           );
         }
 
-        // 2. About -> Projects: 3D Cinema Louver Blinds
+        const isMobileFast = window.innerWidth <= 820;
+
+        // 2. About -> Projects: 3D Cinema Louver Blinds (desktop) / smooth fade-in (mobile)
         if (projectsSec && slatsStage) {
-          const p = enterProgress(projectsSec, 0.96, 0.24);
-          if (p >= 0.985 || p <= 0.01) {
+          if (isMobileFast) {
             slatsStage.style.opacity = '0';
           } else {
-            slatsStage.style.opacity = '1';
-            slats.forEach((s, k) => {
-              const lp = clamp((p - k * 0.065) / 0.52);
-              const rot = lp * 180;
-              s.style.transform = `rotateY(${rot.toFixed(1)}deg)`;
-              s.style.opacity = Math.sin(lp * Math.PI) > 0.04 ? '1' : '0';
-            });
+            const p = enterProgress(projectsSec, 0.96, 0.24);
+            if (p >= 0.985 || p <= 0.01) {
+              slatsStage.style.opacity = '0';
+            } else {
+              slatsStage.style.opacity = '1';
+              slats.forEach((s, k) => {
+                const lp = clamp((p - k * 0.065) / 0.52);
+                const rot = lp * 180;
+                s.style.transform = `rotateY(${rot.toFixed(1)}deg)`;
+                s.style.opacity = Math.sin(lp * Math.PI) > 0.04 ? '1' : '0';
+              });
+            }
           }
         }
 
-        // 3. Projects -> Experience: Laser Split-Mask
+        // 3. Projects -> Experience: Laser Split-Mask (desktop) / GPU translateY (mobile)
         if (expSec) {
           const p = easeInOutCubic(enterProgress(expSec, 0.98, 0.32));
-          const insetX = (1 - p) * 28;
-          const rad = (1 - p) * 26;
-          expSec.style.clipPath = p >= 0.99 ? 'none' : `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${rad.toFixed(1)}px)`;
-          if (laserBeam) {
-            const glow = Math.sin(p * Math.PI);
-            laserBeam.style.opacity = glow > 0.04 ? glow.toFixed(2) : '0';
-            laserBeam.style.transform = `scaleX(${(0.2 + glow * 0.85).toFixed(2)})`;
+          if (isMobileFast) {
+            expSec.style.clipPath = 'none';
+            expSec.style.transform = p >= 0.99 ? 'none' : `translate3d(0, ${((1 - p) * 24).toFixed(1)}px, 0)`;
+            expSec.style.opacity = (0.4 + p * 0.6).toFixed(3);
+            if (laserBeam) laserBeam.style.opacity = Math.sin(p * Math.PI) > 0.08 ? Math.sin(p * Math.PI).toFixed(2) : '0';
+          } else {
+            const insetX = (1 - p) * 28;
+            const rad = (1 - p) * 26;
+            expSec.style.clipPath = p >= 0.99 ? 'none' : `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${rad.toFixed(1)}px)`;
+            if (laserBeam) {
+              const glow = Math.sin(p * Math.PI);
+              laserBeam.style.opacity = glow > 0.04 ? glow.toFixed(2) : '0';
+              laserBeam.style.transform = `scaleX(${(0.2 + glow * 0.85).toFixed(2)})`;
+            }
           }
         }
 
-        // 4. Experience -> Skills: Diagonal Glass Prism Beam
+        // 4. Experience -> Skills: Diagonal Glass Prism Beam (desktop) / GPU slide (mobile)
         if (skillsSec) {
           const p = easeOutCubic(enterProgress(skillsSec, 0.98, 0.26));
-          if (p >= 0.99) {
+          if (isMobileFast || p >= 0.99) {
             skillsSec.style.clipPath = 'none';
             if (prismBeam) prismBeam.style.opacity = '0';
+            if (isMobileFast) {
+              skillsSec.style.transform = p >= 0.99 ? 'none' : `translate3d(0, ${((1 - p) * 22).toFixed(1)}px, 0)`;
+              skillsSec.style.opacity = (0.45 + p * 0.55).toFixed(3);
+            }
           } else {
             const sweep = -14 + p * 132;
             skillsSec.style.clipPath = `polygon(0 0, ${(sweep + 10).toFixed(1)}% 0, ${(sweep - 14).toFixed(1)}% 100%, 0 100%)`;
@@ -13704,12 +13729,16 @@
           }
         }
 
-        // 5. Skills -> FAQ: Orbital Iris Aperture
+        // 5. Skills -> FAQ: Orbital Iris Aperture (desktop) / GPU lift (mobile)
         if (faqSec) {
           const p = easeOutCubic(enterProgress(faqSec, 0.98, 0.32));
-          if (p >= 0.99) {
+          if (isMobileFast || p >= 0.99) {
             faqSec.style.clipPath = 'none';
             if (irisSvg) irisSvg.style.opacity = '0';
+            if (isMobileFast) {
+              faqSec.style.transform = p >= 0.99 ? 'none' : `translate3d(0, ${((1 - p) * 20).toFixed(1)}px, 0)`;
+              faqSec.style.opacity = (0.45 + p * 0.55).toFixed(3);
+            }
           } else {
             const rad = 18 + p * 115;
             faqSec.style.clipPath = `circle(${rad.toFixed(1)}% at 50% 42%)`;
@@ -13722,19 +13751,19 @@
           }
         }
 
-        // 6. FAQ -> Contact: 3D Hinged Fold
+        // 6. FAQ -> Contact: 3D Hinged Fold (desktop) / GPU lift (mobile)
         if (contactSec) {
           const p = easeOutCubic(enterProgress(contactSec, 0.98, 0.30));
           if (contactReveal) {
-            const deg = (1 - p) * -32;
-            contactReveal.style.transform = p >= 0.99 ? 'none' : `rotateX(${deg.toFixed(1)}deg) translate3d(0, ${((1 - p) * 28).toFixed(1)}px, 0)`;
-            contactReveal.style.opacity = (0.35 + p * 0.65).toFixed(3);
+            const deg = isMobileFast ? 0 : (1 - p) * -32;
+            contactReveal.style.transform = p >= 0.99 ? 'none' : `rotateX(${deg.toFixed(1)}deg) translate3d(0, ${((1 - p) * 24).toFixed(1)}px, 0)`;
+            contactReveal.style.opacity = (0.4 + p * 0.6).toFixed(3);
           }
           if (contactCard) {
             const cp = easeOutCubic(clamp((p - 0.1) / 0.9, 0, 1));
-            const cdeg = (1 - cp) * -22;
-            contactCard.style.transform = cp >= 0.99 ? '' : `rotateX(${cdeg.toFixed(1)}deg) translate3d(0, ${((1 - cp) * 24).toFixed(1)}px, 0)`;
-            contactCard.style.opacity = (0.35 + cp * 0.65).toFixed(3);
+            const cdeg = isMobileFast ? 0 : (1 - cp) * -22;
+            contactCard.style.transform = cp >= 0.99 ? '' : `rotateX(${cdeg.toFixed(1)}deg) translate3d(0, ${((1 - cp) * 20).toFixed(1)}px, 0)`;
+            contactCard.style.opacity = (0.4 + cp * 0.6).toFixed(3);
           }
         }
 
