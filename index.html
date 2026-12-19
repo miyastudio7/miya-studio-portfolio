@@ -926,8 +926,15 @@
         right: 12px;
         min-height: 48px;
         height: 48px;
-        padding: 6px 14px;
-        gap: 10px;
+        padding: 6px 8px 6px 14px;
+        gap: 6px;
+        background: rgba(244, 243, 239, 0.95);
+        border: 1px solid rgba(11, 11, 11, 0.12);
+        box-shadow: 0 8px 24px rgba(11, 11, 11, 0.08);
+      }
+
+      .nav::before {
+        display: none;
       }
 
       .nav-sep,
@@ -942,14 +949,15 @@
       .nav-avail {
         height: 22px;
         padding: 0 8px;
-        font-size: 9px;
+        font-size: 8.5px;
       }
 
       .nav-play {
-        height: 34px;
-        padding: 0 4px 0 11px;
-        gap: 7px;
-        font-size: 10px;
+        height: 32px;
+        padding: 0 4px 0 10px;
+        gap: 6px;
+        font-size: 9.5px;
+        margin-left: auto;
       }
 
       .nav-play .pill-ico {
@@ -958,10 +966,23 @@
       }
 
       .nav-menu {
-        width: 36px;
-        height: 36px;
-        background: #f4f3f1;
-        border: 1px solid rgba(11, 11, 11, 0.12);
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+        background: #141413;
+        color: #f4f3ef;
+        border: 0;
+      }
+
+      .nav-menu span {
+        background: #f4f3ef !important;
+      }
+
+      body.scrolled:not(.menu-open) .nav {
+        left: 12px !important;
+        right: 12px !important;
+        height: 48px !important;
+        min-height: 48px !important;
       }
 
       .nav-menu:active {
@@ -2680,6 +2701,10 @@
       transition: opacity .25s ease;
     }
 
+    .rp-mobile-preview {
+      display: none;
+    }
+
     .ring-proj-panel {
       position: absolute;
       left: 55%;
@@ -2925,34 +2950,54 @@
       }
 
       .ring-proj-panel {
-        left: 16px;
-        right: 16px;
-        top: auto;
-        bottom: 16px;
-        background: rgba(233, 230, 225, .92);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        padding: 14px;
-        border-radius: 10px;
+        left: 14px;
+        right: 14px;
+        top: 96px;
+        bottom: 14px;
+        background: rgba(233, 230, 225, .96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        padding: 12px;
+        border-radius: 12px;
         border: 1px solid var(--line);
+        overflow-y: auto;
+      }
+
+      .ring-proj-panel .rp-mobile-preview {
+        display: block;
+        width: 100%;
+        height: 200px;
+        border-radius: 9px;
+        overflow: hidden;
+        margin-bottom: 10px;
+        border: 1px solid rgba(11, 11, 11, 0.12);
+        background: #141413;
+      }
+
+      .ring-proj-panel .rp-mobile-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top center;
+        display: block;
       }
 
       .ring-stage-wrap.is-dark .ring-proj-panel {
-        background: rgba(20, 20, 19, .92);
+        background: rgba(20, 20, 19, .96);
       }
 
       .rp-facts {
-        margin-top: 10px;
-        grid-template-columns: 82px auto;
+        margin-top: 8px;
+        grid-template-columns: 76px auto;
       }
 
       .rp-note {
-        margin-top: 10px;
+        margin-top: 8px;
         font-size: 12px;
       }
 
       .ring-stage-wrap.project-open {
-        height: 620px;
+        height: 700px;
       }
 
       .ring-thumbs {
@@ -4758,7 +4803,13 @@
       }
 
       .sb-stage-wrap {
-        margin-top: 18px;
+        margin: 18px -12px 0;
+        width: calc(100% + 24px);
+        max-width: none;
+      }
+
+      .sb-book {
+        transform: rotateZ(-1.2deg) rotateX(8deg) rotateY(4deg) scale(1.06);
       }
 
       .sb-tab {
@@ -7336,6 +7387,7 @@
           <div class="ring-project" id="ring-project" aria-hidden="true">
             <div class="ring-proj-panel">
               <div>
+                <div class="rp-mobile-preview"><img id="rp-preview-img" alt="Selected project preview" /></div>
                 <div class="rp-mask"><span class="rp-line rp-kicker" id="rp-kicker">NO 03 / 12</span></div>
                 <div class="rp-mask"><h3 class="rp-line rp-title" id="rp-title">AURORA WP</h3></div>
 
@@ -8783,6 +8835,11 @@
           pitchTarget = 0;
 
           const chosen = prints[openedIdx];
+          const rpPreviewImg = document.getElementById('rp-preview-img');
+          if (rpPreviewImg) {
+            rpPreviewImg.src = chosen.item.img;
+            rpPreviewImg.alt = chosen.item.name;
+          }
           rpKicker.textContent = 'NO ' + String(openedIdx + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');
           rpTitle.textContent = chosen.item.name;
           rpSeries.textContent = chosen.item.type;
@@ -8813,6 +8870,11 @@
               activeThumbIdx = k;
               Array.from(thumbsEl.children).forEach((c, ci) => c.classList.toggle('active', ci === k));
               const tpIdx = wrapIndex(openedIdx + k);
+              const rpPreviewImg2 = document.getElementById('rp-preview-img');
+              if (rpPreviewImg2) {
+                rpPreviewImg2.src = tp.item.img;
+                rpPreviewImg2.alt = tp.item.name;
+              }
               rpKicker.textContent = 'NO ' + String(tpIdx + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');
               rpTitle.textContent = tp.item.name;
               rpSeries.textContent = tp.item.type;
@@ -10258,9 +10320,11 @@
         function syncStageScale() {
           const w = stageWrap.clientWidth || 960;
           const maxH = isPhone() ? 9999 : Math.max(440, (window.innerHeight || 900) - 165);
-          stageScale = Math.min(1, w / 960, maxH / 580);
+          stageScale = isPhone()
+            ? Math.min(1, w / 850, maxH / 540)
+            : Math.min(1, w / 960, maxH / 580);
           stage.style.transform = 'scale(' + stageScale.toFixed(4) + ')';
-          stageWrap.style.height = Math.round(580 * stageScale) + 'px';
+          stageWrap.style.height = Math.round((isPhone() ? 540 : 580) * stageScale) + 'px';
         }
         syncStageScale();
         window.addEventListener('resize', syncStageScale);
